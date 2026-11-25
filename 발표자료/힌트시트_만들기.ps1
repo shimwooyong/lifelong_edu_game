@@ -10,7 +10,7 @@ try { [IO.File]::Open($out, "Open", "ReadWrite", "None").Close() } catch [IO.Fil
 $data = [IO.File]::ReadAllText($json, [Text.Encoding]::UTF8) | ConvertFrom-Json
 
 $SZ = 14          # 글자 크기(반 포인트 단위): 14 = 7pt
-$W = @(5900, 3900, 1066)   # 열 너비(twip): 선택지, 결과, Help (이벤트는 한 줄 제목 행)
+$W = @(5450, 3550, 1066)   # 열 너비(twip): 선택지, 결과, Help (이벤트는 한 줄 제목 행)
 function Get-Esc($s) { [Security.SecurityElement]::Escape([string]$s) }
 # 글자 조각: 굵게/색
 function Get-Run($text, $bold = $false, $color = "", $sz = $SZ) {
@@ -49,8 +49,8 @@ $legend = (Get-Run "보는 법  " $true "" 14) + (Get-Run "숫자 = 가족 자�
 # 표
 $grid = ($W | ForEach-Object { "<w:gridCol w:w=""$_""/>" }) -join ""
 [void]$b.Append("<w:tbl><w:tblPr><w:tblW w:w=""$(($W | Measure-Object -Sum).Sum)"" w:type=""dxa""/>")
-[void]$b.Append("<w:tblBorders><w:bottom w:val=""single"" w:sz=""6"" w:color=""555555""/></w:tblBorders><w:tblLayout w:type=""fixed""/>")
-[void]$b.Append("<w:tblCellMar><w:top w:w=""0"" w:type=""dxa""/><w:left w:w=""40"" w:type=""dxa""/><w:bottom w:w=""0"" w:type=""dxa""/><w:right w:w=""40"" w:type=""dxa""/></w:tblCellMar></w:tblPr><w:tblGrid>$grid</w:tblGrid>")
+[void]$b.Append("<w:tblBorders><w:top w:val=""single"" w:sz=""8"" w:color=""555555""/><w:left w:val=""single"" w:sz=""8"" w:color=""555555""/><w:bottom w:val=""single"" w:sz=""8"" w:color=""555555""/><w:right w:val=""single"" w:sz=""8"" w:color=""555555""/></w:tblBorders><w:tblLayout w:type=""fixed""/>")
+[void]$b.Append("<w:tblCellMar><w:top w:w=""0"" w:type=""dxa""/><w:left w:w=""70"" w:type=""dxa""/><w:bottom w:w=""0"" w:type=""dxa""/><w:right w:w=""70"" w:type=""dxa""/></w:tblCellMar></w:tblPr><w:tblGrid>$grid</w:tblGrid>")
 # 머리줄 (쪽마다 반복)
 $hdr = "<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>"
 $names = @("선택지", "결과 (자산 변화 · 교육)", "★Help")
@@ -75,8 +75,8 @@ foreach ($e in $data.rows) {
 }
 [void]$b.Append("</w:tbl>")
 [void]$b.Append((Get-Para ""))
-# A4, 여백 약 0.9cm
-[void]$b.Append("<w:sectPr><w:pgSz w:w=""11906"" w:h=""16838""/><w:pgMar w:top=""500"" w:right=""520"" w:bottom=""500"" w:left=""520"" w:header=""0"" w:footer=""0"" w:gutter=""0""/></w:sectPr>")
+# A4, 여백 좌우 1.6cm·위아래 1.5cm (프린터에서 잘리지 않게)
+[void]$b.Append("<w:sectPr><w:pgSz w:w=""11906"" w:h=""16838""/><w:pgMar w:top=""850"" w:right=""900"" w:bottom=""850"" w:left=""900"" w:header=""0"" w:footer=""0"" w:gutter=""0""/></w:sectPr>")
 
 $docXml = "<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?><w:document xmlns:w=""http://schemas.openxmlformats.org/wordprocessingml/2006/main""><w:body>" + $b.ToString() + "</w:body></w:document>"
 $types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'

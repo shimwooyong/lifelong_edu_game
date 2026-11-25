@@ -10,3 +10,9 @@ desktop.ini
 node_modules/
 dist/
 .claude/tmp/
+
+# 발표 연습 영상 등 (공개 저장소에 올리지 않음)
+*.mp4
+*.mov
+*.m4a
+*.wav
