@@ -43,7 +43,7 @@ function Get-Cell($i, $paras, $fill = "", $topLine = $false, $span = 1) {
 $b = New-Object Text.StringBuilder
 # 제목, 보는 법
 [void]$b.Append((Get-Para (Get-Run "배움의 일생 · 진행자 힌트 시트 (이벤트 선택지와 결과)" $true "" 25)))
-$legend = (Get-Run "보는 법  " $true "" 14) + (Get-Run "숫자 = 가족 자산 변화 · " $false "" 14) + (Get-Run "○교육" $true "1A7A2E" 14) + (Get-Run " = 좋은 교육(엔딩 점수, 같은 교육은 한 번만) · " $false "" 14) + (Get-Run "✕교육" $true "B02020" 14) + (Get-Run " = 좋은 교육 아님 · " $false "" 14) + (Get-Run "★" $true "C06000" 14) + (Get-Run " = 그 시기 최고 선택(Help가 알려 줌, 숫자는 Help로 고를 때 받는 자산) · 🎲 = 확률 결과(자산이 많을수록 좋은 쪽이 잘 나옴) · 부모 이벤트는 자녀 30세(부모 60세)부터 · '%확률' = 그 나이대에 가끔 나오는 이벤트 · 교육 없이 돈만 버는 선택은 보상 2배 반영" $false "" 14)
+$legend = (Get-Run "보는 법  " $true "" 14) + (Get-Run "숫자 = 가족 자산 변화 · " $false "" 14) + (Get-Run "○교육" $true "1A7A2E" 14) + (Get-Run " = 좋은 교육(엔딩 점수, 같은 교육은 한 번만) · " $false "" 14) + (Get-Run "✕교육" $true "B02020" 14) + (Get-Run " = 좋은 교육 아님 · " $false "" 14) + (Get-Run "★" $true "C06000" 14) + (Get-Run " = 그 시기 최고 선택(Help를 써도 자산 추가는 없음) · 🎲 = 확률 결과(자산이 많을수록 좋은 쪽이 잘 나옴) · 부모 이벤트는 자녀 30세(부모 60세)부터 · '%확률' = 그 나이대에 가끔 나오는 이벤트 · 교육 없이 돈만 버는 선택은 보상 2배 반영" $false "" 14)
 [void]$b.Append("<w:p><w:pPr><w:spacing w:before=""0"" w:after=""60"" w:line=""228"" w:lineRule=""auto""/></w:pPr>$legend</w:p>")
 
 # 표
@@ -68,7 +68,7 @@ foreach ($e in $data.rows) {
     $row = "<w:tr><w:trPr><w:cantSplit/></w:trPr>"
     $row += Get-Cell 0 (Get-Para (Get-Run ("  · " + $c.t) ([bool]$c.star)) $kp)
     $row += Get-Cell 1 (Get-Para (Get-ResultRuns $c.r) $kp)
-    $hp = $(if ($c.star) { Get-Run ("★ " + $c.h) $true "C06000" } else { "" })
+    $hp = $(if ($c.star) { Get-Run "★" $true "C06000" } else { "" })
     $row += Get-Cell 2 (Get-Para $hp)
     [void]$b.Append($row + "</w:tr>")
   }
