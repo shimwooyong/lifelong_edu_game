@@ -21,6 +21,8 @@ const Logic = (() => {
     for (const t in G.pending) {
       const p = G.pending[t];
       p.votes = p.votes || {}; p.ack = p.ack || {}; p.order = p.order || []; p.locked = p.locked || [];
+      for (const r in p.votes) if (p.votes[r] < 0) delete p.votes[r]; // 옛 방식 Help 투표
+      if (p.help) p.help.ack = p.help.ack || {};
     }
     return G;
   }
@@ -173,7 +175,7 @@ const Logic = (() => {
     const ch = G.chars[track];
     ch.done[ev.id] = true;
     const idx = ev.choices.map((_, i) => i).filter((i) => meets(G, ch, ev.choices[i].requires));
-    // mentor: Help로 골라질 '최고 선택' 번호(-1이면 이 이벤트에선 찬스 못 씀), t0: 선택 시작 시각(타이머)
+    // mentor: '최고 선택' 번호(-1이면 이 이벤트에선 Help 못 씀), t0: 선택 시작 시각(타이머)
     const p = { ev: ev.id, order: [], locked: [], mentor: -1, votes: {}, ack: {}, t0: Date.now() };
 
     // Help: 최고 선택이 정해진(뻔하지 않은) 이벤트에서만, 인생 양끝 구간 제외
@@ -264,26 +266,61 @@ const Logic = (() => {
       G.afterNews[G.newsJust] = { w: track, ev: fill(ev.title, ch.name), c: fill(c.text, ch.name) };
       G.newsJust = null;
     }
-    addLog(G, `${mentored ? "💡 Help · " : ""}${fill(ev.title, ch.name)} → ${fill(c.text, ch.name)}`, "event", track);
+    addLog(G, `${mentored || p.helped ? "💡 Help · " : ""}${fill(ev.title, ch.name)} → ${fill(c.text, ch.name)}`, "event", track);
   }
 
-  const CHANCE = -2; // 투표값: Help
-  const canChance = (G, p) => p && p.mentor >= 0 && !G.chanceUsed;
-  // 투표값 v로 확정 (찬스면 최고 선택 + 찬스 사용 처리)
-  function settle(G, track, v) {
+  // ── Help: 결정하는 사람이 누르면 진행자를 부른다. 진행자 설명을 듣고 모두 확인할 때까지 타이머·선택이 멈춤 ──
+  // p.help = { e: 멈출 때까지 흐른 시간(ms), by: 누른 역할, ack: 확인한 역할 }
+  const canHelp = (G, p) => !!p && !p.res && !p.help && p.mentor >= 0 && !G.chanceUsed;
+  // 확인해야 하는 사람: 조에 들어와 있는 사람 모두
+  const helpRoles = (G) => Object.keys(ROLES).filter((r) => !G.seats || !G.seats.length || G.seats.includes(r));
+  function askHelp(G, track, role, evId) {
     const p = G.pending[track];
-    if (v === CHANCE) { G.chanceUsed = true; resolve(G, track, p.mentor, true); }
-    else resolve(G, track, v);
+    if (!canHelp(G, p) || p.ev !== evId || !deciders(G, track).includes(role)) return G;
+    const e = Math.max(0, Date.now() - p.t0);
+    if (e >= limitMs()) return G; // 이미 시간이 끝남
+    G.chanceUsed = true; p.helped = 1;
+    p.help = { e, by: role, ack: {} };
+    return G;
+  }
+  // 대기 끝: 남은 시간부터 타이머가 다시 흐름 (진행자가 직접 끝낼 수도 있음)
+  function endHelp(G, track, evId) {
+    const p = G.pending[track];
+    if (!p || !p.help || p.ev !== evId) return G;
+    p.t0 = Date.now() - p.help.e;
+    delete p.help;
+    return G;
+  }
+  function ackHelp(G, track, role, evId) {
+    const p = G.pending[track];
+    if (!p || !p.help || p.ev !== evId) return G;
+    p.help.ack[role] = true;
+    return helpRoles(G).every((r) => p.help.ack[r]) ? endHelp(G, track, evId) : G;
+  }
+  // 진행자가 읽어 줄 선택지별 결과 (지금 이 조의 자산·뉴스까지 반영)
+  function preview(G, track) {
+    const p = G.pending[track], ev = evById(p.ev), ch = G.chars[track];
+    return p.order.map((i) => {
+      const c = ev.choices[i], pr = probs(G, c);
+      const outs = (c.outcomes || [c]).map((o, k) => {
+        const eduN = o.edu !== undefined ? o.edu : c.edu;
+        let base = ((o.effects || {}).자산) || 0;
+        if (!c.outcomes && !eduN && base > 0) base = Math.round(base * (SETTINGS.workBoost || 1));
+        const wm = worldMods(G, ev, c, ch, base);
+        return { p: pr ? pr[k].p : null, d: Math.max(0, Math.round(G.asset + base + wm.add)) - G.asset, notes: wm.notes,
+          edu: eduN ? fill(eduN, ch.name) : "", good: (o.eduGood !== undefined ? o.eduGood : c.eduGood) !== false, result: fill(o.result || "", ch.name) };
+      });
+      return { text: fill(c.text, ch.name), locked: p.locked.includes(i), best: i === p.mentor, outs };
+    });
   }
 
-  // 선택(투표): 결정하는 두 사람이 같은 선택지(또는 둘 다 Help)를 고르면 확정
+  // 선택(투표): 결정하는 두 사람이 같은 선택지를 고르면 확정
   function vote(G, track, role, i) {
     const p = G.pending[track];
-    if (!p || p.res || !deciders(G, track).includes(role)) return G;
-    if (i === CHANCE && !canChance(G, p)) return G;
+    if (!p || p.res || p.help || !p.order.includes(i) || p.locked.includes(i) || !deciders(G, track).includes(role)) return G;
     p.votes[role] = i;
     const v = deciders(G, track).map((r) => p.votes[r]);
-    if (v.every((x) => x !== undefined && x === v[0])) settle(G, track, v[0]);
+    if (v.every((x) => x !== undefined && x === v[0])) resolve(G, track, v[0]);
     return G;
   }
 
@@ -291,12 +328,12 @@ const Logic = (() => {
   const limitMs = () => (M().choiceSeconds || 60) * 1000;
   function timeout(G, track) {
     const p = G.pending[track];
-    if (!p || p.res || !p.t0 || Date.now() - p.t0 < limitMs()) return G;
-    const vs = deciders(G, track).map((r) => p.votes[r]).filter((x) => x !== undefined && (x !== CHANCE || canChance(G, p)));
+    if (!p || p.res || p.help || !p.t0 || Date.now() - p.t0 < limitMs()) return G;
+    const vs = deciders(G, track).map((r) => p.votes[r]).filter((x) => x !== undefined);
     const pool = vs.length ? vs : p.order.filter((i) => !p.locked.includes(i));
     const pickV = pool.length ? pool[Math.floor(Math.random() * pool.length)] : p.order[0];
     p.timedOut = 1;
-    settle(G, track, pickV);
+    resolve(G, track, pickV);
     return G;
   }
 
@@ -347,5 +384,5 @@ const Logic = (() => {
   }
 
   return { ROLES, TRACK, normalize, newGame, advance, vote, ack, deciders, resultOf, evById, stageOf, fill, goodEdu,
-    yearOf, birthYear, newsItem, motiveCounts, timeout, probs, decileOf, canChance, CHANCE, limitMs };
+    yearOf, birthYear, newsItem, motiveCounts, timeout, probs, decileOf, canHelp, helpRoles, askHelp, ackHelp, endHelp, preview, limitMs };
 })();

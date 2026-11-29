@@ -140,7 +140,7 @@
     $("statusLine").innerHTML = tracks.map((t) => {
       const p = G.pending[t], ev = Logic.evById(p.ev);
       const who = Logic.deciders(G, t).map((r) => esc(mem[r] ? mem[r].name : Logic.ROLES[r])).join("·");
-      return `<div>${Logic.TRACK[t]} 이벤트 「${esc(Logic.fill(ev.title, G.chars[t].name))}」 — ${p.res ? "결과 확인 중" : who + " 결정 중"}</div>`;
+      return `<div>${Logic.TRACK[t]} 이벤트 「${esc(Logic.fill(ev.title, G.chars[t].name))}」 — ${p.res ? "결과 확인 중" : p.help ? "💡 Help 대기 중" : who + " 결정 중"}</div>`;
     }).join("");
     // 속보 대기: 이 조가 뉴스 시점에 도착했지만 아직 진행자가 송출하지 않음
     const nc = newsCtx();
@@ -157,6 +157,24 @@
     const view = mine || ["child", "parent"].find((t) => G.pending[t] && !dismissed[key(t)]);
     if (view) renderEvent(G, mem, role, view, !!mine, () => { dismissed[key(view)] = 1; render(); });
     else $("eventModal").classList.remove("open");
+    renderHelpWait(G, mem, role);
+  }
+
+  // Help 대기창: 조원 모두에게. 모두 확인을 누르면(또는 진행자가 끝내면) 닫히고 타이머가 다시 흐름
+  function renderHelpWait(G, mem, role) {
+    const el = $("helpWait"), track = Object.keys(G.pending).find((t) => G.pending[t].help);
+    if (!track) { el.classList.remove("open"); return; }
+    timerCtx = null;
+    const p = G.pending[track], ev = Logic.evById(p.ev), ch = G.chars[track], done = p.help.ack;
+    $("hwTitle").textContent = `${Logic.TRACK[track]} ${ch.age}세 「${Logic.fill(ev.title, ch.name)}」`;
+    $("hwTime").textContent = `⏸ 타이머 멈춤 · 남은 시간 ${Math.ceil(Math.max(0, Logic.limitMs() - p.help.e) / 1000)}초`;
+    $("hwChoices").innerHTML = p.order.map((i) => `<li>${esc(Logic.fill(ev.choices[i].text, ch.name))}${p.locked.includes(i) ? " (자산 부족)" : ""}</li>`).join("");
+    $("hwSeats").innerHTML = Logic.helpRoles(G).map((r) => `<span class="mini-seat ${done[r] ? "on" : ""}">${done[r] ? "✔" : "…"} ${esc(mem[r] ? mem[r].name : Logic.ROLES[r])}</span>`).join("");
+    const b = $("hwOk");
+    b.disabled = !!done[role];
+    b.textContent = done[role] ? "다른 조원의 확인을 기다리는 중…" : "설명을 들었어요 · 확인";
+    b.onclick = () => act((G) => Logic.ackHelp(G, track, role, ev.id));
+    el.classList.add("open");
   }
 
   function renderEvent(G, mem, role, track, deciding, dismiss) {
@@ -179,7 +197,7 @@
     // 제한시간 막대 (없으면 만든다)
     let tm = $("evTimer");
     if (!tm) { tm = document.createElement("div"); tm.id = "evTimer"; tm.className = "ev-timer"; tm.innerHTML = "<i></i><span></span>"; $("evChoices").before(tm); }
-    timerCtx = !p.res && p.t0 ? { t0: p.t0, track } : null;
+    timerCtx = !p.res && !p.help && p.t0 ? { t0: p.t0, track } : null;
     tm.style.display = timerCtx ? "" : "none";
     tickTimer();
 
@@ -202,13 +220,15 @@
         else b.onclick = () => act((G) => Logic.vote(G, track, role, i));
         box.appendChild(b);
       });
-      // Help: 조마다 한 번, 최고 선택이 정해진 이벤트에서만
+      // Help: 조마다 한 번, 결정하는 사람이 누르면 진행자를 부른다
       const cb = document.createElement("button");
-      const can = Logic.canChance(G, p);
-      cb.className = "btn chance" + (p.votes[role] === Logic.CHANCE ? " picked" : "");
-      cb.innerHTML = `💡 Help <small>${G.chanceUsed ? "(이미 사용함)" : p.mentor < 0 ? "(이 상황에선 쓸 수 없어요)" : "(조마다 1번 · 둘 다 누르면 사용)"}</small> ${badges(Logic.CHANCE)}`;
+      const can = Logic.canHelp(G, p);
+      cb.className = "btn chance";
+      cb.innerHTML = `💡 Help <small>${G.chanceUsed ? "(이미 사용함)" : p.mentor < 0 ? "(이 상황에선 쓸 수 없어요)" : "(조마다 1번 · 진행자를 불러 설명을 들어요)"}</small>`;
       if (!deciding || !can) cb.disabled = true;
-      else cb.onclick = () => act((G) => Logic.vote(G, track, role, Logic.CHANCE));
+      else cb.onclick = () => {
+        if (confirm("Help는 우리 조에서 딱 한 번만 쓸 수 있어요. 지금 진행자를 부를까요?")) act((G) => Logic.askHelp(G, track, role, ev.id));
+      };
       box.appendChild(cb);
       const v = ds.map((r) => p.votes[r]);
       if (!deciding) msg.textContent = `${ds.map(nameOf).join(", ")} 님이 결정하고 있어요. 함께 이야기해 보세요!`;
@@ -218,7 +238,7 @@
     } else {
       box.style.display = "none";
       const { c, out } = Logic.resultOf(p);
-      $("evText").textContent = `선택: ${Logic.fill(c.text, ch.name)}${p.res.m ? " (💡 Help)" : ""}${p.timedOut ? " (⏰ 시간 초과로 자동 결정)" : ""}`;
+      $("evText").textContent = `선택: ${Logic.fill(c.text, ch.name)}${p.res.m || p.helped ? " (💡 Help 사용)" : ""}${p.timedOut ? " (⏰ 시간 초과로 자동 결정)" : ""}`;
       $("evResultText").textContent = Logic.fill(out.result || "", ch.name);
       const d = p.res.d;
       $("evDeltas").innerHTML = (d ? `<span style="color:${d > 0 ? "#2f8f5b" : "#b13e53"}">가족 자산 ${d > 0 ? "+" : ""}${d}</span>` : "")
@@ -284,6 +304,7 @@
   }
 
   function renderMain() {
+    $("helpWait").classList.remove("open"); timerCtx = null;
     const s = seat();
     const cfg = root && root.config;
     const grp = s && cfg && s.room === cfg.id && root.groups && root.groups[s.g];

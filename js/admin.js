@@ -125,10 +125,10 @@
       return ts.map((t) => {
         const p = G.pending[t], ev = Logic.evById(p.ev), ch = G.chars[t];
         const title = `${Logic.TRACK[t]} ${ch.age}세 「${esc(Logic.fill(ev.title, ch.name))}」`;
-        if (!p.res) return `<div class="feed-card">${head}<p>${title} — 고민 중…</p></div>`;
+        if (!p.res) return `<div class="feed-card">${head}<p>${title} — ${p.help ? "💡 Help 대기 중" : "고민 중…"}</p></div>`;
         const { c: ch2, out } = Logic.resultOf(p);
         return `<div class="feed-card read">${head}<p>${title}</p>
-          <p class="feed-pick">▶ 선택: ${esc(Logic.fill(ch2.text, ch.name))}${p.res.m ? " (💡 Help)" : ""}${p.timedOut ? " (⏰ 시간 초과)" : ""}</p>
+          <p class="feed-pick">▶ 선택: ${esc(Logic.fill(ch2.text, ch.name))}${p.res.m || p.helped ? " (💡 Help)" : ""}${p.timedOut ? " (⏰ 시간 초과)" : ""}</p>
           <p class="feed-result">${esc(Logic.fill(out.result || "", ch.name))}</p>
           ${ev.info ? `<div class="feed-info"><b>📚 평생교육 알아보기</b><p>${esc(Logic.fill(ev.info, ch.name))}</p></div>` : ""}</div>`;
       }).join("");
@@ -244,11 +244,36 @@
       <div class="discuss"><h3>💬 함께 이야기해 봐요</h3><ol>${qs.map((q) => `<li>${esc(q)}</li>`).join("")}</ol></div>`;
   }
 
+  // ── Help 호출: 어느 조가 불렀는지, 그 이벤트의 선택지별 결과 (어느 탭에서든 맨 위에 표시) ──
+  const TITLE = document.title;
+  function renderHelp(gs) {
+    const calls = order(gs).flatMap((g) => {
+      const G = gs[g].game && Logic.normalize(gs[g].game);
+      return G ? Object.keys(G.pending).filter((t) => G.pending[t].help).map((t) => ({ g, G, t, p: G.pending[t], mem: gs[g].members || {} })) : [];
+    });
+    document.title = calls.length ? `🔔 ${calls.map((x) => x.g.slice(1) + "조").join(", ")} Help 호출` : TITLE;
+    const sg = (d) => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d);
+    $("helpCalls").innerHTML = calls.map(({ g, G, t, p, mem }, n) => {
+      const ev = Logic.evById(p.ev), ch = G.chars[t], nm = (r) => esc(mem[r] ? mem[r].name : Logic.ROLES[r]);
+      const list = Logic.preview(G, t).map((c) => `<div class="hc-choice"><b>${c.best ? "★ " : ""}${esc(c.text)}${c.locked ? " 🔒 자산 부족" : ""}</b>${c.outs.map((o) =>
+        `<p>${o.p != null ? `🎲 ${o.p}% · ` : ""}자산 ${sg(o.d)}${o.edu ? ` · ${o.good ? "○ 좋은 교육" : "✕ 좋은 교육 아님"}(${esc(o.edu)})` : " · 교육 없음"}${o.notes.length ? ` · 📰 ${esc(o.notes.join(", "))}` : ""}<br><span class="muted">${esc(o.result)}</span></p>`).join("")}</div>`).join("");
+      return `<div class="help-call"><div class="hc-head">🔔 <b>${g.slice(1)}조</b> Help 호출! <small>${nm(p.help.by)} 님이 눌렀어요</small></div>
+        <p><b>${Logic.TRACK[t]} ${ch.age}세 「${esc(Logic.fill(ev.title, ch.name))}」</b> · 가족 자산 ${G.asset}</p>${list}
+        <div class="seats-row">${Logic.helpRoles(G).map((r) => `<span class="mini-seat ${p.help.ack[r] ? "on" : ""}">${p.help.ack[r] ? "✔" : "…"} ${nm(r)}</span>`).join("")}</div>
+        <button class="btn" data-hc="${n}">Help 끝내기 (확인을 못 누르는 조원이 있을 때)</button></div>`;
+    }).join("");
+    $("helpCalls").querySelectorAll("[data-hc]").forEach((b) => (b.onclick = () => {
+      const x = calls[+b.dataset.hc];
+      Net.tx(`groups/${x.g}`, (grp) => { if (!grp.game) return; grp.game = Logic.endHelp(Logic.normalize(grp.game), x.t, x.p.ev); return grp; });
+    }));
+  }
+
   function render() {
     const gs = (root && root.groups) || {};
     $("tabProg").classList.toggle("on", tab === "prog"); $("tabCmp").classList.toggle("on", tab === "cmp");
     $("progView").style.display = tab === "prog" ? "" : "none";
     $("cmpView").style.display = tab === "cmp" ? "" : "none";
+    renderHelp(gs);
     if (!root || !root.config) { $("newsPanel").innerHTML = ""; $("slotList").innerHTML = ""; $("feed").innerHTML = ""; $("groups").innerHTML = `<p class="muted">아직 방이 없어요. 조 수를 입력하고 '새 게임 방 만들기'를 누르세요.</p>`; return; }
     renderNews();
     renderFeed();
@@ -269,9 +294,9 @@
           const pp = G.pending[t], ev = Logic.evById(pp.ev);
           const votes = Logic.deciders(G, t).map((r) => {
             const v = pp.votes[r];
-            return `${esc(mem[r] ? mem[r].name : Logic.ROLES[r])}: ${v === undefined ? "…" : v === Logic.CHANCE ? "💡 Help" : esc(Logic.fill(ev.choices[v].text, G.chars[t].name)).slice(0, 18)}`;
+            return `${esc(mem[r] ? mem[r].name : Logic.ROLES[r])}: ${v === undefined ? "…" : esc(Logic.fill(ev.choices[v].text, G.chars[t].name)).slice(0, 18)}`;
           }).join(" / ");
-          return `<div class="pend">${Logic.TRACK[t]} 「${esc(Logic.fill(ev.title, G.chars[t].name))}」${pp.res ? " ✔ 결과 확인 중" : `<br><small>${votes}</small>`}</div>`;
+          return `<div class="pend">${Logic.TRACK[t]} 「${esc(Logic.fill(ev.title, G.chars[t].name))}」${pp.res ? " ✔ 결과 확인 중" : pp.help ? " 💡 Help 대기 중" : `<br><small>${votes}</small>`}</div>`;
         }).join("");
         const last = G.log.filter((l) => l.k === "event").slice(-3).reverse()
           .map((l) => `<li>${l.w === "parent" ? "부모" : "자녀"} ${l.w === "parent" ? l.y + SETTINGS.multi.gap : l.y}세 · ${esc(l.t)}</li>`).join("");
@@ -292,7 +317,7 @@
     }).join("");
     $("groups").querySelectorAll("[data-start]").forEach((b) => (b.onclick = () => {
       const g = b.dataset.start, n = Object.keys(gs[g].members || {}).length;
-      if (n < 4 && !confirm(`${g.slice(1)}조는 ${n}명뿐이에요. 비어 있는 역할의 선택은 진행되지 않습니다. 그래도 시작할까요?`)) return;
+      if (n < 4 && !confirm(`${g.slice(1)}조는 ${n}명뿐이에요. 비어 있는 역할은 들어온 사람끼리 결정합니다. 그래도 시작할까요?`)) return;
       start(g);
     }));
   }

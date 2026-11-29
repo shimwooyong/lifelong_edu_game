@@ -292,3 +292,19 @@ body.anchor-page { background: #120a0e; background-image: repeating-linear-gradi
 .bk-ticker { height: clamp(32px, 6vh, 44px); }
 .bk-tk-text, .bk-tk-label { font-size: clamp(14px, 2.4vh, 18px); }
 @media (max-width: 420px) { .bk-head { font-size: clamp(17px, 3.1vh, 22px); } .bk-label { font-size: clamp(16px, 2.8vh, 20px); } }
+
+/* Help 대기창(학생) · Help 호출(관리자) */
+.help-wait { z-index: 30; }
+.help-wait .card { max-height: 96vh; text-align: center; }
+.help-wait p { margin: 6px 0; font-size: 14px; }
+.hw-head { background: var(--yellow); border: 3px solid var(--ink); padding: 6px; font-size: 20px; font-weight: 700; }
+.hw-time { border: 2px dashed var(--ink); padding: 4px; font-weight: 700; }
+.hw-choices { text-align: left; margin: 10px 0; padding-left: 20px; font-size: 14px; }
+.help-wait .seats-row { justify-content: center; margin-bottom: 10px; }
+.help-wait .btn { width: 100%; }
+.help-calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; margin: 8px 0; }
+.help-calls:empty { display: none; }
+.help-call { background: #fff3c4; border: 4px solid var(--red); padding: 10px; }
+.help-call p { margin: 4px 0; font-size: 14px; }
+.hc-head { font-size: 18px; } .hc-head b { font-size: 26px; color: var(--red); }
+.hc-choice { background: var(--paper); border: 2px solid var(--ink); padding: 6px 8px; margin: 6px 0; }

@@ -451,6 +451,22 @@ body.anchor-page { background: #120a0e; background-image: repeating-linear-gradi
 .bk-ticker { height: clamp(32px, 6vh, 44px); }
 .bk-tk-text, .bk-tk-label { font-size: clamp(14px, 2.4vh, 18px); }
 @media (max-width: 420px) { .bk-head { font-size: clamp(17px, 3.1vh, 22px); } .bk-label { font-size: clamp(16px, 2.8vh, 20px); } }
+
+/* Help 대기창(학생) · Help 호출(관리자) */
+.help-wait { z-index: 30; }
+.help-wait .card { max-height: 96vh; text-align: center; }
+.help-wait p { margin: 6px 0; font-size: 14px; }
+.hw-head { background: var(--yellow); border: 3px solid var(--ink); padding: 6px; font-size: 20px; font-weight: 700; }
+.hw-time { border: 2px dashed var(--ink); padding: 4px; font-weight: 700; }
+.hw-choices { text-align: left; margin: 10px 0; padding-left: 20px; font-size: 14px; }
+.help-wait .seats-row { justify-content: center; margin-bottom: 10px; }
+.help-wait .btn { width: 100%; }
+.help-calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; margin: 8px 0; }
+.help-calls:empty { display: none; }
+.help-call { background: #fff3c4; border: 4px solid var(--red); padding: 10px; }
+.help-call p { margin: 4px 0; font-size: 14px; }
+.hc-head { font-size: 18px; } .hc-head b { font-size: 26px; color: var(--red); }
+.hc-choice { background: var(--paper); border: 2px solid var(--ink); padding: 6px 8px; margin: 6px 0; }
 </style>
   <style>body.solo .stats { grid-template-columns: repeat(2, 1fr); }</style>
 </head>
@@ -1873,7 +1889,7 @@ const HELP = {
     ["누가 고르나요?", "자녀가 20세가 되기 전에는 부모 2명이 자녀의 교육을 결정합니다. 20세부터는 자녀 2명이 스스로 결정해요. 자녀가 30세가 되면 부모님(60세~)의 노년 이벤트도 함께 나오고, 그건 부모 2명이 결정합니다. 같은 해에 둘 다 나오면 부모 이벤트가 먼저예요."],
     ["어떻게 확정되나요?", "결정하는 두 사람이 같은 선택지를 골라야 확정됩니다. 의견이 다르면 대화해서 맞춰 보세요. 제한시간은 60초! 시간이 지나면 한 명만 골랐을 땐 그 선택, 둘이 달랐으면 둘 중 하나, 아무도 안 골랐으면 아무거나 자동으로 정해집니다."],
     ["가족 자산", "조마다 출발하는 소득분위(1~10분위)가 다릅니다. 돈이 드는 선택은 자산이 모자라면 고를 수 없어요. 자산이 많을수록 좋은 일이 조금 더 자주 생깁니다. 🎲 표시가 있는 선택지는 결과가 운에 따라 갈리며, 확률이 함께 적혀 있어요."],
-    ["💡 Help", "조마다 딱 한 번, 그 상황에서 가장 좋은 선택을 Help가 대신 골라 줍니다. 두 사람이 모두 Help 버튼을 눌러야 사용돼요. 결과가 뻔한 상황에서는 쓸 수 없습니다."],
+    ["💡 Help", "조마다 딱 한 번, 결정하는 사람 중 한 명이 Help 버튼을 누르면 진행자가 우리 조로 와서 각 선택지의 결과를 설명해 줍니다. 설명을 듣는 동안 타이머는 멈추고, 조원 모두가 '확인'을 누르면 다시 흘러요. 선택은 우리가 직접 합니다. 결과가 뻔한 상황에서는 쓸 수 없어요."],
     ["📡 브레이킹 뉴스", "자녀가 10·20·30·40·50세가 될 때 세상을 바꾸는 뉴스가 발표됩니다. 뉴스는 가족 자산과 이후 선택의 결과를 바꿔요. 진행자가 발표할 때까지 잠시 기다려 주세요."],
     ["엔딩", "자녀가 60세가 되면 끝납니다. 자녀가 경험한 '좋은 교육'이 몇 가지인지에 따라 엔딩이 달라지고, 마지막 가족 자산이 몇 분위인지도 알려 줍니다."],
   ],
