@@ -17,7 +17,7 @@
     else $("pwMsg").textContent = "비밀번호가 틀렸어요.";
   };
   $("pw").onkeydown = (e) => { if (e.key === "Enter") $("pwBtn").click(); };
-  try { if (sessionStorage.getItem("mp_admin")) enter(); } catch (e) {}
+
 
   $("createBtn").onclick = () => {
     const n = Math.max(1, Math.min(30, parseInt($("groupCount").value, 10) || 7));
@@ -253,7 +253,8 @@
     });
     document.title = calls.length ? `🔔 ${calls.map((x) => x.g.slice(1) + "조").join(", ")} Help 호출` : TITLE;
     const sg = (d) => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d);
-    $("helpCalls").innerHTML = calls.map(({ g, G, t, p, mem }, n) => {
+    // 아래쪽을 보고 있어도 보이는 알림 (누르면 호출 내용으로 이동)
+    $("helpCalls").innerHTML = (calls.length ? `<a class="hc-float" href="#helpCalls">🔔 ${calls.map((x) => x.g.slice(1) + "조").join(", ")} Help 호출!</a>` : "") + calls.map(({ g, G, t, p, mem }, n) => {
       const ev = Logic.evById(p.ev), ch = G.chars[t], nm = (r) => esc(mem[r] ? mem[r].name : Logic.ROLES[r]);
       const list = Logic.preview(G, t).map((c) => `<div class="hc-choice"><b>${c.best ? "★ " : ""}${esc(c.text)}${c.locked ? " 🔒 자산 부족" : ""}</b>${c.outs.map((o) =>
         `<p>${o.p != null ? `🎲 ${o.p}% · ` : ""}자산 ${sg(o.d)}${o.edu ? ` · ${o.good ? "○ 좋은 교육" : "✕ 좋은 교육 아님"}(${esc(o.edu)})` : " · 교육 없음"}${o.notes.length ? ` · 📰 ${esc(o.notes.join(", "))}` : ""}<br><span class="muted">${esc(o.result)}</span></p>`).join("")}</div>`).join("");
@@ -321,4 +322,6 @@
       start(g);
     }));
   }
+  // 다시 열었을 때 자동 입장 (위의 준비가 모두 끝난 뒤에)
+  try { if (sessionStorage.getItem("mp_admin")) enter(); } catch (e) {}
 })();

@@ -308,3 +308,4 @@ body.anchor-page { background: #120a0e; background-image: repeating-linear-gradi
 .help-call p { margin: 4px 0; font-size: 14px; }
 .hc-head { font-size: 18px; } .hc-head b { font-size: 26px; color: var(--red); }
 .hc-choice { background: var(--paper); border: 2px solid var(--ink); padding: 6px 8px; margin: 6px 0; }
+.hc-float { position: fixed; right: 12px; bottom: 12px; z-index: 60; background: var(--red); color: #fff; border: 3px solid var(--ink); padding: 10px 14px; font-weight: 700; text-decoration: none; }
