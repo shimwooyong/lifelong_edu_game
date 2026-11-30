@@ -122,7 +122,7 @@ const Logic = (() => {
       "과(와)": ["과", "와"], "아(야)": ["아", "야"], "으로(로)": ["으로", "로"] };
     return (text || "")
       .replace(/\{이름\}(이\(가\)|은\(는\)|을\(를\)|과\(와\)|아\(야\)|으로\(로\))/g, (_, j) => name + josa[j][has ? 0 : 1])
-      .replace(/\{이름\}/g, name);
+      .replace(/\{이름\}/g, () => name);
   }
 
   function addLog(G, t, k = "", who = "child") { G.log.push({ t, k, y: G.year, w: who }); }

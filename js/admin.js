@@ -40,7 +40,9 @@
     const names = SETTINGS.randomNames;
     Net.tx(`groups/${g}`, (grp) => {
       if (grp.status !== "waiting") return;
-      grp.game = Logic.newGame(names[Math.floor(Math.random() * names.length)], grp.cls);
+      // 자녀 이름 = 자녀 역할 학생들의 이름(자녀 1·자녀 2). 자녀 자리가 모두 비었을 때만 무작위 이름
+      const kids = ["c1", "c2"].map((r) => ((grp.members || {})[r] || {}).name).filter(Boolean).join("·");
+      grp.game = Logic.newGame(kids || names[Math.floor(Math.random() * names.length)], grp.cls);
       grp.game.seats = Object.keys(grp.members || {}); // 결원이 있으면 들어온 사람만 결정
       grp.status = "playing";
       return grp;
